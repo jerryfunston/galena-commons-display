@@ -66,7 +66,7 @@
 
   header.dir-head {
     flex-shrink: 0;
-    padding: 1.6vh 1.6vw 1.1vh;
+    padding: 1.3vh 1.5vw 0.9vh;
     border-bottom: 1px solid rgba(233,200,118,0.22);
   }
   .brand { display: flex; align-items: center; gap: 0.9vw; }
@@ -96,7 +96,7 @@
   .dir-body {
     flex: 1;
     min-height: 0;
-    padding: 1.3vh 1.5vw 1vh;
+    padding: 1vh 1.4vw 0.7vh;
     display: flex;
     flex-direction: column;
     gap: 0.9vh;
@@ -128,17 +128,30 @@
     grid-template-columns: auto 1fr;
     gap: 1vw;
     align-items: center;
-    margin-bottom: 0.7vh;
-    padding: 0.7vh 0.7vw;
+    margin-bottom: 0.5vh;
+    padding: 0.5vh 0.65vw;
     border-radius: 14px;
     background: rgba(233,200,118,0.08);
     border: 1px solid rgba(233,200,118,0.2);
     flex: 0 0 auto;
   }
   .route.solo { flex: 0 0 auto; }
+  .route.compact { padding: 0.35vh 0.55vw; margin-bottom: 0.35vh; }
+  .route.compact .route-arrow {
+    width: clamp(52px, 4.2vw, 72px);
+    height: clamp(52px, 4.2vw, 72px);
+    border-radius: 10px;
+  }
+  .route.compact .tname { font-size: 1.4vw; }
+  .route.compact .tdir { font-size: 1.05vw; color: var(--cream); }
+  .route.compact .ttag { font-size: 0.95vw; }
+  .route.highlight {
+    background: rgba(107,142,90,0.22);
+    border-color: rgba(107,142,90,0.55);
+  }
   .route-arrow {
-    width: clamp(112px, 9.4vw, 168px);
-    height: clamp(112px, 9.4vw, 168px);
+    width: clamp(96px, 7.8vw, 140px);
+    height: clamp(96px, 7.8vw, 140px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -159,13 +172,13 @@
   .route-stop { padding: 0.35vh 0; }
   .route-stop + .route-stop { border-top: 1px solid rgba(247,243,236,0.12); }
   .tname {
-    font-size: 1.95vw;
+    font-size: 1.75vw;
     font-weight: 600;
     line-height: 1.12;
   }
   .tdir {
     font-family: 'Raleway', sans-serif;
-    font-size: 1.32vw;
+    font-size: 1.2vw;
     color: var(--cream);
     margin-top: 0.3vh;
     line-height: 1.28;
@@ -355,6 +368,19 @@
     background: rgba(233,200,118,0.28);
   }
   .side-dots span.active { background: var(--honey); }
+
+  @media (max-height: 800px) {
+    header.dir-head { padding-top: 1vh; padding-bottom: 0.6vh; }
+    .welcome { margin-top: 0.4vh; font-size: 1.15vw; }
+    .dir-body { padding-top: 0.7vh; gap: 0.5vh; }
+    .route { padding: 0.35vh 0.5vw; margin-bottom: 0.35vh; }
+    .route-arrow { width: 84px; height: 84px; }
+    .route.compact .route-arrow { width: 46px; height: 46px; }
+    .route-cue { margin-bottom: 0.35vh; }
+    .tname { font-size: 1.6vw; }
+    .tdir { font-size: 1.12vw; }
+    .dir-foot { padding-top: 0.7vh; padding-bottom: 0.8vh; }
+  }
 </style>
 </head>
 <body>
@@ -446,33 +472,39 @@ const CONFIG = {
     },
   ],
 
-  firstFloor: [
+  firstFloorRoutes: [
     {
-      name: "Common Tax & Bookkeeping",
-      tag: "Tax · Bookkeeping · IRS Rep",
-      room: "",
-      direction: "",
-      arrow: "",
-      needsOwnerInput: true,
-      ownerQuestion: "From the TV, which way is Common Tax?",
+      arrow: "left",
+      highlightNames: ["Grace Church"],
+      stops: [
+        {
+          name: "Gym / Multipurpose Room",
+          tag: "Grace Church Sunday worship · 10:30 AM",
+          direction: "Left of the TV, down a short hallway, through the double white doors.",
+        },
+      ],
     },
     {
-      name: "Grace Church",
-      tag: "Sundays · 10:30 AM",
-      room: "The Gym",
-      direction: "",
-      arrow: "",
-      needsOwnerInput: true,
-      ownerQuestion: "From the TV, which way is The Gym?",
+      arrow: "right",
+      highlightNames: ["Common Table Church"],
+      stops: [
+        {
+          name: "The Café",
+          tag: "Common Table Sunday gathering · 5:00 PM",
+          direction: "Immediately to the right of the TV. The door is visible from here.",
+        },
+      ],
     },
     {
-      name: "Common Table Church",
-      tag: "Sundays · 5:00 PM",
-      room: "The Café",
-      direction: "",
-      arrow: "",
-      needsOwnerInput: true,
-      ownerQuestion: "From the TV, which way is The Café?",
+      arrow: "right",
+      highlightNames: [],
+      stops: [
+        {
+          name: "Offices",
+          tag: "Common Tax · Common Table · Grace Church",
+          direction: "Same hallway as the stairs. The only door on the right.",
+        },
+      ],
     },
   ],
 
@@ -487,11 +519,11 @@ const CONFIG = {
     { name: "Grace Church", days: [0], start: "09:30", end: "12:30",
       title: "Grace Church is gathering this morning",
       copy: "Sunday worship starts at 10:30 AM. All are welcome.",
-      direction: "The Gym" },
+      direction: "Left of the TV, down a short hallway, through the double white doors." },
     { name: "Common Table Church", days: [0], start: "16:00", end: "18:30",
       title: "Common Table Church meets this evening",
       copy: "Sunday evenings at 5:00 PM. All are welcome at the table.",
-      direction: "The Café" },
+      direction: "Immediately to the right of the TV. The door is visible from here." },
   ],
 
   promos: [
@@ -499,7 +531,7 @@ const CONFIG = {
       kicker: "First floor",
       title: "Common Tax & Bookkeeping",
       copy: "Tax help, bookkeeping, and IRS representation.",
-      direction: "",
+      direction: "Turn right. Same hallway as the stairs. The only door on the right.",
       qr: "https://commontaxpro.com",
       logoKey: "ct",
       logoType: "direct",
@@ -521,6 +553,20 @@ const CONFIG = {
       qr: "https://www.wildbloomswellness.com/",
       logoKey: "wbw",
       logoType: "card",
+    },
+    {
+      kicker: "First floor",
+      title: "Grace Church",
+      copy: "Sunday worship at 10:30 AM. All are welcome.",
+      direction: "Left of the TV, down a short hallway, through the double white doors.",
+    },
+    {
+      kicker: "First floor",
+      title: "Common Table Church",
+      copy: "Sunday gathering at 5:00 PM. All are welcome at the table.",
+      direction: "Immediately to the right of the TV. The door is visible from here.",
+      logoKey: "ctc",
+      logoType: "direct",
     },
     {
       kicker: "Second floor",
@@ -638,12 +684,22 @@ function applyLayout() {
   document.body.classList.toggle('review-mode', new URLSearchParams(location.search).has('review'));
 }
 
-function firstFloorLine(t) {
-  const bits = [];
-  if (t.direction) bits.push(t.direction);
-  else if (t.room) bits.push(t.room);
-  if (t.tag) bits.push(t.tag);
-  return bits.join(' · ');
+function renderRoute(route, highlight, compact) {
+  const on = highlight && (route.highlightNames || []).includes(highlight.name);
+  return `
+    <div class="route${route.stops.length === 1 ? ' solo' : ''}${compact ? ' compact' : ''}${on ? ' highlight' : ''}">
+      <div class="route-arrow">${arrowSvg(route.arrow)}</div>
+      <div>
+        ${route.cue ? `<div class="route-cue">${esc(route.cue)}</div>` : ''}
+        ${route.stops.map(stop => `
+          <div class="route-stop">
+            <div class="tname">${esc(stop.name)}</div>
+            <div class="tdir">${esc(stop.direction)}</div>
+            ${stop.tag ? `<div class="ttag">${esc(stop.tag)}</div>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
 }
 
 function renderDirectory() {
@@ -673,34 +729,11 @@ function renderDirectory() {
     <div class="dir-body">
       <div class="floor-block upstairs">
         <div class="floor-label">Going upstairs</div>
-        ${CONFIG.upstairsRoutes.map(route => `
-          <div class="route${route.stops.length === 1 ? ' solo' : ''}">
-            <div class="route-arrow">${arrowSvg(route.arrow)}</div>
-            <div>
-              ${route.cue ? `<div class="route-cue">${esc(route.cue)}</div>` : ''}
-              ${route.stops.map(stop => `
-                <div class="route-stop">
-                  <div class="tname">${esc(stop.name)}</div>
-                  <div class="tdir">${esc(stop.direction)}</div>
-                  ${stop.tag ? `<div class="ttag">${esc(stop.tag)}</div>` : ''}
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        `).join('')}
+        ${CONFIG.upstairsRoutes.map(route => renderRoute(route, highlight, false)).join('')}
       </div>
       <div class="floor-block main-floor">
         <div class="floor-label">First Floor</div>
-        ${CONFIG.firstFloor.map(t => {
-          const on = highlight && highlight.name === t.name;
-          const line = firstFloorLine(t);
-          return `
-            <div class="tenant${on ? ' highlight' : ''}${t.needsOwnerInput ? ' needs-input' : ''}">
-              <div class="tname">${esc(t.name)}</div>
-              ${line ? `<div class="tdir">${esc(line)}</div>` : ''}
-              ${t.needsOwnerInput ? `<div class="review-note">Owner: ${esc(t.ownerQuestion)}</div>` : ''}
-            </div>`;
-        }).join('')}
+        ${CONFIG.firstFloorRoutes.map(route => renderRoute(route, highlight, true)).join('')}
       </div>
     </div>
     <footer class="dir-foot">
