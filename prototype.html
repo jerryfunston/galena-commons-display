@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Galena Commons — lobby prototype</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --navy: #1f3a5f;
+    --navy-deep: #16293f;
+    --sage: #6b8e5a;
+    --honey: #e9c876;
+    --cream: #f7f3ec;
+    --cream-dim: #ece5d6;
+    --gutter-w: 56px;
+    --left-w: 60%;
+    --right-w: 40%;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    background: var(--navy-deep);
+    font-family: 'Source Serif 4', Georgia, serif;
+    color: var(--cream);
+  }
+
+  /* Three columns: left panel | damaged-pixel gutter | right panel.
+     Text and QR codes live only in the two panels. */
+  .stage {
+    display: grid;
+    grid-template-columns: var(--left-w) var(--gutter-w) var(--right-w);
+    width: 100vw;
+    height: 100vh;
+  }
+  .panel {
+    min-width: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-left {
+    background:
+      radial-gradient(ellipse at 18% 0%, rgba(107,142,90,0.14), transparent 55%),
+      var(--navy-deep);
+  }
+  .panel-right {
+    background:
+      radial-gradient(ellipse at 80% 100%, rgba(233,200,118,0.10), transparent 50%),
+      #132333;
+  }
+
+  /* PLACEHOLDER gutter — covers the damaged vertical band once measured.
+     Keep this strip empty of words and codes. */
+  .gutter {
+    background: #0a1018;
+    position: relative;
+    border-left: 1px solid rgba(233,200,118,0.18);
+    border-right: 1px solid rgba(233,200,118,0.18);
+  }
+  .gutter-guide {
+    display: none;
+    position: absolute;
+    inset: 0;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    align-items: center;
+    justify-content: center;
+    font-family: 'Raleway', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgba(233,200,118,0.72);
+    padding: 12px 0;
+  }
+  body.show-gutter-guide .gutter-guide { display: flex; }
+
+  header.dir-head {
+    flex-shrink: 0;
+    padding: 1.8vh 1.8vw 1.2vh;
+    border-bottom: 1px solid rgba(233,200,118,0.22);
+  }
+  .brand { display: flex; align-items: center; gap: 1vw; }
+  .brand svg { width: 3.4vw; height: 3.4vw; min-width: 42px; min-height: 42px; }
+  .brand-text .name {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 2.15vw;
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+  .brand-text .name .commons { color: var(--honey); }
+  .brand-text .addr {
+    font-family: 'Raleway', sans-serif;
+    font-size: 0.95vw;
+    color: var(--cream-dim);
+    letter-spacing: 0.08em;
+    margin-top: 0.45vh;
+    text-transform: uppercase;
+  }
+  .welcome {
+    margin-top: 1vh;
+    font-family: 'Raleway', sans-serif;
+    font-size: 1.15vw;
+    color: var(--cream-dim);
+  }
+
+  .dir-body {
+    flex: 1;
+    min-height: 0;
+    padding: 1.2vh 1.8vw 1vh;
+    display: flex;
+    flex-direction: column;
+    gap: 1.1vh;
+    overflow: hidden;
+  }
+  .floor-block { min-height: 0; flex: 0 0 auto; }
+  .floor-label {
+    font-family: 'Raleway', sans-serif;
+    font-size: 0.95vw;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--sage);
+    margin-bottom: 0.8vh;
+  }
+  .floor-block.upstairs .floor-label {
+    color: var(--honey);
+    font-size: 1.15vw;
+  }
+  .floor-help {
+    font-family: 'Raleway', sans-serif;
+    font-size: 1.05vw;
+    color: var(--cream-dim);
+    margin: -0.3vh 0 1vh;
+  }
+
+  .tenant {
+    display: grid;
+    grid-template-columns: 4.6vw 1fr;
+    gap: 0.9vw;
+    align-items: center;
+    padding: 0.55vh 0.65vw;
+    margin-bottom: 0.4vh;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.03);
+  }
+  .floor-block.upstairs .tenant {
+    background: rgba(233,200,118,0.08);
+    border: 1px solid rgba(233,200,118,0.18);
+    padding: 0.75vh 0.75vw;
+    grid-template-columns: 5.2vw 1fr;
+  }
+  .tenant.highlight {
+    background: rgba(107,142,90,0.22);
+    border-color: rgba(107,142,90,0.55);
+  }
+  .tenant.needs-input { box-shadow: inset 0 0 0 1px rgba(233,200,118,0.0); }
+  body.review-mode .tenant.needs-input {
+    box-shadow: inset 0 0 0 2px rgba(233,200,118,0.7);
+  }
+
+  .way-badge {
+    width: 4.6vw;
+    height: 4.6vw;
+    min-width: 56px;
+    min-height: 56px;
+    border-radius: 12px;
+    background: rgba(10,16,24,0.55);
+    border: 1px solid rgba(233,200,118,0.28);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Raleway', sans-serif;
+  }
+  .floor-block.upstairs .way-badge {
+    width: 5.2vw;
+    height: 5.2vw;
+    min-width: 64px;
+    min-height: 64px;
+    background: rgba(233,200,118,0.14);
+  }
+  .way-badge .arrow {
+    width: 58%;
+    height: 58%;
+  }
+  .way-badge .floor-chip {
+    font-size: 1.15vw;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--honey);
+    line-height: 1;
+  }
+  .way-badge .floor-chip small {
+    display: block;
+    font-size: 0.7vw;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    margin-top: 0.25vh;
+    color: var(--cream-dim);
+  }
+
+  .tname {
+    font-size: 1.55vw;
+    font-weight: 600;
+    line-height: 1.15;
+  }
+  .floor-block.upstairs .tname { font-size: 1.8vw; }
+  .tdir {
+    font-family: 'Raleway', sans-serif;
+    font-size: 1.12vw;
+    color: var(--honey);
+    margin-top: 0.25vh;
+    line-height: 1.25;
+  }
+  .ttag {
+    font-family: 'Raleway', sans-serif;
+    font-size: 0.95vw;
+    color: var(--cream-dim);
+    margin-top: 0.25vh;
+  }
+  .review-note {
+    display: none;
+    font-family: 'Raleway', sans-serif;
+    font-size: 0.8vw;
+    color: #f0d48a;
+    margin-top: 0.3vh;
+  }
+  body.review-mode .review-note { display: block; }
+
+  .dir-foot {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 1.2vw;
+    padding: 1.2vh 2vw 1.5vh;
+    border-top: 1px solid rgba(233,200,118,0.2);
+    font-family: 'Raleway', sans-serif;
+  }
+  .wx { display: flex; align-items: center; gap: 0.7vw; }
+  .wx svg { width: 2.1vw; height: 2.1vw; min-width: 26px; }
+  .wx .temp { font-size: 1.6vw; font-weight: 700; }
+  .wx .cond { font-size: 0.9vw; color: var(--cream-dim); }
+
+  .side-head {
+    flex-shrink: 0;
+    padding: 2.2vh 1.8vw 1.4vh;
+    border-bottom: 1px solid rgba(233,200,118,0.22);
+    text-align: right;
+    font-family: 'Raleway', sans-serif;
+  }
+  .side-head .time { font-size: 2.3vw; font-weight: 300; line-height: 1; }
+  .side-head .date {
+    font-size: 0.9vw;
+    color: var(--cream-dim);
+    margin-top: 0.5vh;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .side-body {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    padding: 2.2vh 1.8vw;
+  }
+  .side-card {
+    position: absolute;
+    inset: 2.2vh 1.8vw;
+    opacity: 0;
+    transition: opacity 0.7s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .side-card.active { opacity: 1; pointer-events: auto; }
+  .side-kicker {
+    font-family: 'Raleway', sans-serif;
+    font-size: 0.95vw;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--honey);
+    margin-bottom: 1.2vh;
+  }
+  .side-title {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 2.15vw;
+    line-height: 1.2;
+    margin-bottom: 1.2vh;
+  }
+  .side-copy {
+    font-family: 'Raleway', sans-serif;
+    font-size: 1.2vw;
+    line-height: 1.45;
+    color: var(--cream-dim);
+  }
+  .side-dir {
+    margin-top: 1.6vh;
+    font-family: 'Raleway', sans-serif;
+    font-size: 1.35vw;
+    font-weight: 700;
+    color: var(--honey);
+    line-height: 1.35;
+  }
+  .qr-wrap {
+    margin-top: 2.2vh;
+    align-self: flex-start;
+    background: white;
+    padding: 12px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .qr-label {
+    font-family: 'Raleway', sans-serif;
+    font-size: 0.75vw;
+    color: var(--navy-deep);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .event-row {
+    display: flex;
+    gap: 1vw;
+    padding: 1.1vh 0;
+    border-bottom: 1px solid rgba(247,243,236,0.1);
+  }
+  .event-date {
+    flex-shrink: 0;
+    width: 4.4vw;
+    text-align: center;
+    background: rgba(107,142,90,0.18);
+    border: 1px solid rgba(107,142,90,0.4);
+    border-radius: 8px;
+    padding: 0.6vh 0;
+    font-family: 'Raleway', sans-serif;
+  }
+  .event-date .mon { font-size: 0.75vw; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sage); }
+  .event-date .day { font-size: 1.6vw; font-weight: 700; line-height: 1.1; }
+  .event-info .etitle { font-size: 1.2vw; font-weight: 600; }
+  .event-info .emeta {
+    font-family: 'Raleway', sans-serif;
+    font-size: 0.95vw;
+    color: var(--cream-dim);
+    margin-top: 0.3vh;
+    line-height: 1.35;
+  }
+  .side-dots {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: center;
+    gap: 0.45vw;
+    padding: 0 0 1.6vh;
+  }
+  .side-dots span {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: rgba(233,200,118,0.28);
+  }
+  .side-dots span.active { background: var(--honey); }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+  <section class="panel panel-left" id="panelLeft"></section>
+  <div class="gutter" id="gutter" aria-hidden="true">
+    <div class="gutter-guide" id="gutterGuide">Placeholder gutter · damaged pixels</div>
+  </div>
+  <section class="panel panel-right" id="panelRight"></section>
+</div>
+
+<video autoplay muted loop playsinline
+  style="position:fixed;bottom:0;right:0;width:1px;height:1px;opacity:0.01;pointer-events:none;z-index:-1;"
+  src="data:video/mp4;base64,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"></video>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/webfont/1.6.28/webfontloader.js"></script>
+<script>WebFont.load({ google: { families: ['Cinzel:600,700','Raleway:300,400,600','Source Serif 4:400,600'] } });</script>
+<script>
+/* ================================================================
+   EDIT THIS — layout, directions, arrows, and events live here.
+
+   DAMAGED-PIXEL GUTTER (placeholder until the photo arrives)
+   ---------------------------------------------------------
+   The TV has a vertical band of bad pixels. This layout parks an
+   empty gutter over that band so names, directions, and QR codes
+   stay on good pixels.
+
+   After the photo:
+     1. Measure the band on a 1920-wide screenshot of the TV.
+     2. Set gutter.centerPx to the horizontal center of the band
+        (pixels from the left edge). Leave centerPercent unused
+        once centerPx is set.
+     3. Set gutter.widthPx wide enough to cover the whole band,
+        plus a little extra so letters never sit on bad pixels.
+     4. Set gutter.directorySide to "left" or "right" so the
+        directory sits on the wider / better side of the band.
+        If you move the directory to the right, also move the
+        gutter toward the left (for example centerPercent: 32)
+        so the directory still gets the wider panel.
+     5. Set gutter.showPlaceholderGuide to false when the real
+        position is in place.
+
+   Until then, the placeholder sits at 68% across the screen,
+   56px wide, with the directory on the left.
+   ================================================================ */
+const CONFIG = {
+  weatherCity: "Galena,OH,US",
+  weatherUnits: "imperial",
+
+  layout: {
+    gutter: {
+      placeholder: true,
+      centerPercent: 68,   // PLACEHOLDER — percent of screen width
+      centerPx: null,      // set this from the photo, measured at 1920px wide
+      widthPx: 56,         // PLACEHOLDER width; widen to cover the full band
+      directorySide: "left", // "left" or "right"
+      showPlaceholderGuide: true,
+    },
+  },
+
+  sidePanelDuration: 9000,
+
+  reload: {
+    enabled: true,
+    dailyTimes: ["04:00"],
+    everyHours: 6,
+  },
+
+  /* Directions below are copied from the current display.
+     arrow: leave "" until the owner confirms the way a visitor
+     should walk from the lobby TV. Allowed values:
+       "up" "down" "left" "right"
+       "up-left" "up-right" "down-left" "down-right"
+     needsOwnerInput: true means the path is incomplete or unclear. */
+  tenants: [
+    {
+      floor: "Second Floor",
+      upstairs: true,
+      help: "If you are headed upstairs, start here.",
+      list: [
+        {
+          name: "A Warrior's Place Yoga & Fitness",
+          tag: "Yoga & Fitness",
+          direction: "2nd Floor · Down the Hall, Turn Right",
+          arrow: "",
+          needsOwnerInput: true,
+          ownerQuestion: "From the lobby TV, which hall, and where does the right turn happen?",
+        },
+        {
+          name: "Wild Blooms Wellness",
+          tag: "Wellness",
+          direction: "2nd Floor · Top of Main Stairs, Turn Right",
+          arrow: "",
+          needsOwnerInput: true,
+          ownerQuestion: "Where are the main stairs from the lobby TV, and is the turn to the right at the top?",
+        },
+        {
+          name: "LA Counseling Services",
+          tag: "Christian Counseling",
+          direction: "2nd Floor · Stairwell at Main Entrance, Between the Double Doors",
+          arrow: "",
+          needsOwnerInput: true,
+          ownerQuestion: "Is this a different stair from the main stairs, and which double doors?",
+        },
+      ],
+    },
+    {
+      floor: "First Floor",
+      upstairs: false,
+      help: "",
+      list: [
+        {
+          name: "Common Tax & Bookkeeping",
+          tag: "Tax · Bookkeeping · IRS Rep",
+          direction: "1st Floor",
+          arrow: "",
+          needsOwnerInput: true,
+          ownerQuestion: "Which room or path should a visitor follow from the lobby?",
+        },
+        {
+          name: "Grace Church",
+          tag: "Sundays · 10:30 AM · The Gym",
+          direction: "1st Floor · The Gym",
+          arrow: "",
+          needsOwnerInput: true,
+          ownerQuestion: "From the lobby TV, which way is The Gym?",
+        },
+        {
+          name: "Common Table Church",
+          tag: "Sundays · 5:00 PM · The Café",
+          direction: "1st Floor · The Café",
+          arrow: "",
+          needsOwnerInput: true,
+          ownerQuestion: "From the lobby TV, which way is The Café?",
+        },
+      ],
+    },
+  ],
+
+  eventsLookaheadDays: 30,
+  eventsMaxShown: 4,
+  events: [
+    { date: "2027-01-24", title: "Common Table Church pantry update", meta: "Sunday · 5:00 PM · Bring non-perishable food to share. We'll also spruce up the shelving." },
+    { date: "2027-03-28", title: "Common Table Church Easter Sunrise Service", meta: "Sunday · 7:30–8:30 AM · Followed by breakfast and an egg hunt." },
+  ],
+
+  sundayHighlights: [
+    { name: "Grace Church", days: [0], start: "09:30", end: "12:30",
+      title: "Grace Church is gathering this morning",
+      copy: "Sunday worship starts at 10:30 AM. All are welcome.",
+      direction: "1st Floor · The Gym" },
+    { name: "Common Table Church", days: [0], start: "16:00", end: "18:30",
+      title: "Common Table Church meets this evening",
+      copy: "Sunday evenings at 5:00 PM. All are welcome at the table.",
+      direction: "1st Floor · The Café" },
+  ],
+
+  promos: [
+    {
+      kicker: "First floor",
+      title: "Common Tax & Bookkeeping",
+      copy: "Tax help, bookkeeping, and IRS representation.",
+      direction: "1st Floor",
+      qr: "https://commontaxpro.com",
+    },
+    {
+      kicker: "Second floor",
+      title: "A Warrior's Place Yoga & Fitness",
+      copy: "Yoga, fitness classes, and personal training.",
+      direction: "2nd Floor · Down the Hall, Turn Right",
+      qr: "https://awarriorsplace.com/",
+    },
+    {
+      kicker: "Second floor",
+      title: "Wild Blooms Wellness",
+      copy: "A welcoming place for individuals, couples, and families.",
+      direction: "2nd Floor · Top of Main Stairs, Turn Right",
+      qr: "https://www.wildbloomswellness.com/",
+    },
+    {
+      kicker: "Second floor",
+      title: "LA Counseling Services",
+      copy: "Faith and therapy for individuals, couples, and families.",
+      direction: "2nd Floor · Stairwell at Main Entrance, Between the Double Doors",
+      qr: "https://www.lacounselingservices.com/",
+    },
+    {
+      kicker: "The Commons",
+      title: "Space available",
+      copy: "The Gym and The Café can be booked for meetings and events. Two offices are currently available. Contact Meg for a tour.",
+      direction: "Ask at the lobby, or scan to inquire",
+      qr: "https://thegalenacommons.com",
+    },
+  ],
+};
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML; }
+
+function nowDate() {
+  const params = new URLSearchParams(location.search);
+  const at = params.get('at');
+  if (at) {
+    const d = new Date(at);
+    if (!isNaN(d.getTime())) return d;
+  }
+  return new Date();
+}
+
+function parseHm(hm) {
+  const [h, m] = hm.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function inWindow(now, start, end) {
+  const mins = now.getHours() * 60 + now.getMinutes();
+  return mins >= parseHm(start) && mins <= parseHm(end);
+}
+
+function activeSundayHighlight(now) {
+  return (CONFIG.sundayHighlights || []).find(h =>
+    h.days.includes(now.getDay()) && inWindow(now, h.start, h.end)
+  ) || null;
+}
+
+const ARROWS = {
+  up: "M12 19 V6 M6.5 11.5 L12 6 L17.5 11.5",
+  down: "M12 5 V18 M6.5 12.5 L12 18 L17.5 12.5",
+  left: "M19 12 H6 M11.5 6.5 L6 12 L11.5 17.5",
+  right: "M5 12 H18 M12.5 6.5 L18 12 L12.5 17.5",
+  "up-left": "M17 17 L7 7 M7 14 V7 H14",
+  "up-right": "M7 17 L17 7 M10 7 H17 V14",
+  "down-left": "M17 7 L7 17 M7 10 V17 H14",
+  "down-right": "M7 7 L17 17 M17 10 V17 H10",
+};
+
+function arrowSvg(kind) {
+  const d = ARROWS[kind];
+  if (!d) return '';
+  return `<svg class="arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="${d}" stroke="#e9c876" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+function applyLayout() {
+  const g = CONFIG.layout.gutter;
+  const screenW = window.innerWidth;
+  const width = Math.max(8, Number(g.widthPx) || 56);
+  let center;
+  if (g.centerPx != null && g.centerPx !== '') {
+    center = Number(g.centerPx) * (screenW / 1920);
+  } else {
+    center = screenW * ((Number(g.centerPercent) || 68) / 100);
+  }
+  center = Math.min(screenW - width / 2, Math.max(width / 2, center));
+  const leftW = Math.max(0, center - width / 2);
+  const rightW = Math.max(0, screenW - (center + width / 2));
+  const root = document.documentElement;
+  root.style.setProperty('--gutter-w', width + 'px');
+  root.style.setProperty('--left-w', leftW + 'px');
+  root.style.setProperty('--right-w', rightW + 'px');
+
+  const stage = document.getElementById('stage');
+  const left = document.getElementById('panelLeft');
+  const right = document.getElementById('panelRight');
+  const gutter = document.getElementById('gutter');
+  const directoryOnLeft = (g.directorySide || 'left') !== 'right';
+  stage.innerHTML = '';
+  if (directoryOnLeft) {
+    stage.append(left, gutter, right);
+  } else {
+    stage.append(right, gutter, left);
+  }
+  document.body.classList.toggle('show-gutter-guide', !!g.showPlaceholderGuide);
+  document.body.classList.toggle('review-mode', new URLSearchParams(location.search).has('review'));
+}
+
+function renderDirectory() {
+  const highlight = activeSundayHighlight(nowDate());
+  const left = document.getElementById('panelLeft');
+  left.innerHTML = `
+    <header class="dir-head">
+      <div class="brand">
+        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="50" cy="50" r="48" stroke="#e9c876" stroke-width="2"/>
+          <path d="M50 70 V40" stroke="#6b8e5a" stroke-width="3" stroke-linecap="round"/>
+          <path d="M50 55 C40 50 35 42 38 34" stroke="#6b8e5a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M50 50 C60 45 65 37 62 29" stroke="#6b8e5a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <circle cx="50" cy="32" r="14" fill="#6b8e5a" opacity="0.85"/>
+          <circle cx="36" cy="36" r="9" fill="#6b8e5a" opacity="0.7"/>
+          <circle cx="64" cy="34" r="10" fill="#6b8e5a" opacity="0.7"/>
+          <circle cx="48" cy="26" r="2.2" fill="#e9c876"/>
+          <circle cx="58" cy="30" r="2.2" fill="#e9c876"/>
+        </svg>
+        <div class="brand-text">
+          <div class="name">THE GALENA <span class="commons">COMMONS</span></div>
+          <div class="addr">70 N Walnut St · Galena, OH</div>
+        </div>
+      </div>
+      <div class="welcome">Welcome in. Here’s where to find everyone.</div>
+    </header>
+    <div class="dir-body">
+      ${CONFIG.tenants.map(block => `
+        <div class="floor-block ${block.upstairs ? 'upstairs' : 'main-floor'}">
+          <div class="floor-label">${esc(block.upstairs ? 'Going upstairs · Second Floor' : block.floor)}</div>
+          ${block.help ? `<div class="floor-help">${esc(block.help)}</div>` : ''}
+          ${block.list.map(t => {
+            const on = highlight && highlight.name === t.name;
+            const chip = block.upstairs ? '2ND' : '1ST';
+            return `
+              <div class="tenant${on ? ' highlight' : ''}${t.needsOwnerInput ? ' needs-input' : ''}">
+                <div class="way-badge">
+                  ${t.arrow ? arrowSvg(t.arrow) : `<div class="floor-chip">${chip}<small>FLOOR</small></div>`}
+                </div>
+                <div>
+                  <div class="tname">${esc(t.name)}</div>
+                  <div class="tdir">${esc(t.direction)}</div>
+                  ${t.tag ? `<div class="ttag">${esc(t.tag)}</div>` : ''}
+                  ${t.needsOwnerInput ? `<div class="review-note">Owner: ${esc(t.ownerQuestion)}</div>` : ''}
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+      `).join('')}
+    </div>
+    <footer class="dir-foot">
+      <div class="wx">
+        <svg id="wxIcon" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="5" fill="#e9c876"/>
+          <g stroke="#e9c876" stroke-width="1.6" stroke-linecap="round">
+            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.2" y1="4.2" x2="5.6" y2="5.6"/><line x1="18.4" y1="18.4" x2="19.8" y2="19.8"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.2" y1="19.8" x2="5.6" y2="18.4"/><line x1="18.4" y1="5.6" x2="19.8" y2="4.2"/>
+          </g>
+        </svg>
+        <div>
+          <div class="temp" id="wxTemp">—</div>
+          <div class="cond" id="wxCond">Galena, OH</div>
+        </div>
+      </div>
+    </footer>
+  `;
+}
+
+const MONTH_ABBR = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+function startOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+
+function upcomingEvents(now) {
+  const today = startOfDay(now);
+  const lookahead = CONFIG.eventsLookaheadDays || 30;
+  const cutoff = new Date(today); cutoff.setDate(cutoff.getDate() + lookahead);
+  return (CONFIG.events || [])
+    .map(e => ({ ...e, _d: startOfDay(new Date(e.date + 'T00:00:00')) }))
+    .filter(e => e._d >= today && e._d <= cutoff)
+    .sort((a, b) => a._d - b._d)
+    .slice(0, CONFIG.eventsMaxShown || 4);
+}
+
+function buildSideCards() {
+  const now = nowDate();
+  const cards = [];
+  const highlight = activeSundayHighlight(now);
+  if (highlight) {
+    cards.push({
+      kicker: "Happening today",
+      title: highlight.title,
+      copy: highlight.copy,
+      direction: highlight.direction,
+    });
+  }
+  const events = upcomingEvents(now);
+  if (events.length) {
+    cards.push({
+      kicker: "Coming up",
+      title: "You’re welcome to join us",
+      events,
+    });
+  } else {
+    cards.push({
+      kicker: "This Sunday",
+      title: "Two churches meet here",
+      copy: "Grace Church gathers Sunday mornings at 10:30 AM in The Gym. Common Table Church gathers Sunday evenings at 5:00 PM in The Café.",
+    });
+  }
+  CONFIG.promos.forEach(p => cards.push(p));
+  return cards;
+}
+
+let SIDE_CARDS = [];
+let sideIndex = 0;
+let sideTimer = null;
+
+function renderSidePanel() {
+  const right = document.getElementById('panelRight');
+  SIDE_CARDS = buildSideCards();
+  right.innerHTML = `
+    <header class="side-head">
+      <div class="time" id="clockTime">--:--</div>
+      <div class="date" id="clockDate">Loading…</div>
+    </header>
+    <div class="side-body" id="sideBody">
+      ${SIDE_CARDS.map((card, i) => {
+        const qr = card.qr ? `<div class="qr-wrap"><div id="sideQr${i}"></div><div class="qr-label">Scan to visit</div></div>` : '';
+        const eventsHtml = card.events ? card.events.map(e => `
+          <div class="event-row">
+            <div class="event-date"><div class="mon">${MONTH_ABBR[e._d.getMonth()]}</div><div class="day">${e._d.getDate()}</div></div>
+            <div class="event-info"><div class="etitle">${esc(e.title)}</div><div class="emeta">${esc(e.meta)}</div></div>
+          </div>`).join('') : '';
+        return `
+          <article class="side-card${i === 0 ? ' active' : ''}" data-side="${i}">
+            <div class="side-kicker">${esc(card.kicker || '')}</div>
+            <div class="side-title">${esc(card.title || '')}</div>
+            ${card.copy ? `<div class="side-copy">${esc(card.copy)}</div>` : ''}
+            ${eventsHtml}
+            ${card.direction ? `<div class="side-dir">${esc(card.direction)}</div>` : ''}
+            ${qr}
+          </article>`;
+      }).join('')}
+    </div>
+    <div class="side-dots" id="sideDots">
+      ${SIDE_CARDS.map((_, i) => `<span class="${i === 0 ? 'active' : ''}"></span>`).join('')}
+    </div>
+  `;
+
+  const qrSize = Math.min(140, Math.round(window.innerWidth * 0.08));
+  SIDE_CARDS.forEach((card, i) => {
+    if (!card.qr) return;
+    const el = document.getElementById(`sideQr${i}`);
+    if (!el) return;
+    new QRCode(el, {
+      text: card.qr, width: qrSize, height: qrSize,
+      colorDark: "#1f3a5f", colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.M,
+    });
+  });
+
+  const requested = Number(new URLSearchParams(location.search).get('side'));
+  sideIndex = Number.isInteger(requested) && requested >= 0 && requested < SIDE_CARDS.length ? requested : 0;
+  clearTimeout(sideTimer);
+  rotateSide();
+}
+
+function rotateSide() {
+  const cards = document.querySelectorAll('.side-card');
+  const dots = document.querySelectorAll('#sideDots span');
+  cards.forEach((c, i) => c.classList.toggle('active', i === sideIndex));
+  dots.forEach((d, i) => d.classList.toggle('active', i === sideIndex));
+  sideTimer = setTimeout(() => {
+    sideIndex = (sideIndex + 1) % Math.max(cards.length, 1);
+    rotateSide();
+  }, CONFIG.sidePanelDuration || 9000);
+}
+
+function updateClock() {
+  const now = nowDate();
+  const timeEl = document.getElementById('clockTime');
+  const dateEl = document.getElementById('clockDate');
+  if (!timeEl || !dateEl) return;
+  timeEl.textContent = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  dateEl.textContent = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+}
+
+async function updateWeather() {
+  try {
+    const r = await fetch(`/.netlify/functions/weather?city=${encodeURIComponent(CONFIG.weatherCity)}&units=${encodeURIComponent(CONFIG.weatherUnits)}`);
+    const d = await r.json();
+    if (d?.temp != null) {
+      document.getElementById('wxTemp').textContent = Math.round(d.temp) + (CONFIG.weatherUnits === 'imperial' ? '°F' : '°C');
+      document.getElementById('wxCond').textContent = d.description ?? 'Galena, OH';
+    }
+  } catch (e) {}
+}
+
+function boot() {
+  applyLayout();
+  renderDirectory();
+  renderSidePanel();
+  updateClock();
+  updateWeather();
+}
+
+boot();
+window.addEventListener('resize', boot);
+setInterval(updateClock, 15000);
+setInterval(updateWeather, 900000);
+setInterval(() => { renderDirectory(); renderSidePanel(); updateClock(); }, 3600000);
+
+async function requestWakeLock() {
+  try {
+    if ('wakeLock' in navigator) await navigator.wakeLock.request('screen');
+  } catch (e) {}
+}
+requestWakeLock();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') requestWakeLock();
+});
+
+(function initScheduledReload() {
+  const cfg = CONFIG.reload;
+  if (!cfg || !cfg.enabled) return;
+  const loadedAt = Date.now();
+  let lastFiredMinuteKey = null;
+  setInterval(() => {
+    const now = new Date();
+    if (cfg.dailyTimes && cfg.dailyTimes.length) {
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const minuteKey = `${now.toDateString()} ${hh}:${mm}`;
+      if (cfg.dailyTimes.includes(`${hh}:${mm}`) && minuteKey !== lastFiredMinuteKey) {
+        lastFiredMinuteKey = minuteKey;
+        location.reload();
+        return;
+      }
+    }
+    if (cfg.everyHours && Date.now() - loadedAt >= cfg.everyHours * 3600000) {
+      location.reload();
+    }
+  }, 30000);
+})();
+</script>
+</body>
+</html>
