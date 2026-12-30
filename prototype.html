@@ -13,9 +13,9 @@
     --honey: #e9c876;
     --cream: #f7f3ec;
     --cream-dim: #ece5d6;
-    --gutter-w: 56px;
-    --left-w: 60%;
-    --right-w: 40%;
+    --gutter-w: 10.677%;
+    --left-w: 50.781%;
+    --right-w: 38.542%;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body {
@@ -25,8 +25,10 @@
     color: var(--cream);
   }
 
-  /* Three columns: left panel | damaged-pixel gutter | right panel.
-     Text and QR codes live only in the two panels. */
+  /* Three columns: left panel | combined damage gutter | right panel.
+     Text and QR codes live only in the two panels. The gutter spans
+     both keep-out zones so the thin mid-screen line and the wider
+     band stay empty of content. */
   .stage {
     display: grid;
     grid-template-columns: var(--left-w) var(--gutter-w) var(--right-w);
@@ -50,13 +52,10 @@
       #132333;
   }
 
-  /* PLACEHOLDER gutter — covers the damaged vertical band once measured.
-     Keep this strip empty of words and codes. */
+  /* Combined gutter over both damaged areas. Keep this strip empty. */
   .gutter {
     background: #0a1018;
     position: relative;
-    border-left: 1px solid rgba(233,200,118,0.18);
-    border-right: 1px solid rgba(233,200,118,0.18);
   }
   .gutter-guide {
     display: none;
@@ -135,7 +134,7 @@
 
   .tenant {
     display: grid;
-    grid-template-columns: 4.6vw 1fr;
+    grid-template-columns: 4.2vw 1fr;
     gap: 0.9vw;
     align-items: center;
     padding: 0.55vh 0.65vw;
@@ -147,7 +146,7 @@
     background: rgba(233,200,118,0.08);
     border: 1px solid rgba(233,200,118,0.18);
     padding: 0.75vh 0.75vw;
-    grid-template-columns: 5.2vw 1fr;
+    grid-template-columns: 4.6vw 1fr;
   }
   .tenant.highlight {
     background: rgba(107,142,90,0.22);
@@ -159,10 +158,10 @@
   }
 
   .way-badge {
-    width: 4.6vw;
-    height: 4.6vw;
-    min-width: 56px;
-    min-height: 56px;
+    width: 4.2vw;
+    height: 4.2vw;
+    min-width: 52px;
+    min-height: 52px;
     border-radius: 12px;
     background: rgba(10,16,24,0.55);
     border: 1px solid rgba(233,200,118,0.28);
@@ -173,10 +172,10 @@
     font-family: 'Raleway', sans-serif;
   }
   .floor-block.upstairs .way-badge {
-    width: 5.2vw;
-    height: 5.2vw;
-    min-width: 64px;
-    min-height: 64px;
+    width: 4.6vw;
+    height: 4.6vw;
+    min-width: 58px;
+    min-height: 58px;
     background: rgba(233,200,118,0.14);
   }
   .way-badge .arrow {
@@ -184,20 +183,13 @@
     height: 58%;
   }
   .way-badge .floor-chip {
-    font-size: 1.15vw;
+    font-size: 1.45vw;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.04em;
     color: var(--honey);
     line-height: 1;
   }
-  .way-badge .floor-chip small {
-    display: block;
-    font-size: 0.7vw;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    margin-top: 0.25vh;
-    color: var(--cream-dim);
-  }
+  .way-badge   .floor-chip small { display: none; }
 
   .tname {
     font-size: 1.55vw;
@@ -366,7 +358,7 @@
 <div class="stage" id="stage">
   <section class="panel panel-left" id="panelLeft"></section>
   <div class="gutter" id="gutter" aria-hidden="true">
-    <div class="gutter-guide" id="gutterGuide">Placeholder gutter · damaged pixels</div>
+    <div class="gutter-guide" id="gutterGuide">Keep-out gutter</div>
   </div>
   <section class="panel panel-right" id="panelRight"></section>
 </div>
@@ -381,43 +373,37 @@
 /* ================================================================
    EDIT THIS — layout, directions, arrows, and events live here.
 
-   DAMAGED-PIXEL GUTTER (placeholder until the photo arrives)
-   ---------------------------------------------------------
-   The TV has a vertical band of bad pixels. This layout parks an
-   empty gutter over that band so names, directions, and QR codes
-   stay on good pixels.
+   DAMAGED-PIXEL KEEP-OUT ZONES
+   ---------------------------
+   Measured on the 1920-wide TV photo. Values are percentages of
+   viewport width so the layout holds at other resolutions.
 
-   After the photo:
-     1. Measure the band on a 1920-wide screenshot of the TV.
-     2. Set gutter.centerPx to the horizontal center of the band
-        (pixels from the left edge). Leave centerPercent unused
-        once centerPx is set.
-     3. Set gutter.widthPx wide enough to cover the whole band,
-        plus a little extra so letters never sit on bad pixels.
-     4. Set gutter.directorySide to "left" or "right" so the
-        directory sits on the wider / better side of the band.
-        If you move the directory to the right, also move the
-        gutter toward the left (for example centerPercent: 32)
-        so the directory still gets the wider panel.
-     5. Set gutter.showPlaceholderGuide to false when the real
-        position is in place.
+   Keep all text, QR codes, and important content out of:
+     x=975–1010  →  50.781%–52.604%   (thin line near x=991)
+     x=1100–1180 →  57.292%–61.458%   (wider band near x=1116–1164)
 
-   Until then, the placeholder sits at 68% across the screen,
-   56px wide, with the directory on the left.
+   The faint line at x=960 is the old page divider, not damage.
+
+   Treatment: one combined gutter from 50.781% to 61.458%.
+   The thin line sits near mid-screen, so a split only at the
+   wide band would still cut through the directory. The ~90px
+   of good pixels between the two zones is too narrow for names
+   or a QR code, so that strip stays inside the gutter.
+
+   Directory stays on the left (about 51% of the screen).
+   The side panel sits to the right of the gutter.
    ================================================================ */
 const CONFIG = {
   weatherCity: "Galena,OH,US",
   weatherUnits: "imperial",
 
   layout: {
-    gutter: {
-      placeholder: true,
-      centerPercent: 68,   // PLACEHOLDER — percent of screen width
-      centerPx: null,      // set this from the photo, measured at 1920px wide
-      widthPx: 56,         // PLACEHOLDER width; widen to cover the full band
-      directorySide: "left", // "left" or "right"
-      showPlaceholderGuide: true,
-    },
+    directorySide: "left", // "left" or "right"
+    showPlaceholderGuide: false,
+    keepOutZones: [
+      { startPercent: 50.78125, endPercent: 52.60417 }, // x=975–1010 at 1920
+      { startPercent: 57.29167, endPercent: 61.45833 }, // x=1100–1180 at 1920
+    ],
   },
 
   sidePanelDuration: 9000,
@@ -604,36 +590,36 @@ function arrowSvg(kind) {
 }
 
 function applyLayout() {
-  const g = CONFIG.layout.gutter;
-  const screenW = window.innerWidth;
-  const width = Math.max(8, Number(g.widthPx) || 56);
-  let center;
-  if (g.centerPx != null && g.centerPx !== '') {
-    center = Number(g.centerPx) * (screenW / 1920);
-  } else {
-    center = screenW * ((Number(g.centerPercent) || 68) / 100);
-  }
-  center = Math.min(screenW - width / 2, Math.max(width / 2, center));
-  const leftW = Math.max(0, center - width / 2);
-  const rightW = Math.max(0, screenW - (center + width / 2));
+  const layout = CONFIG.layout || {};
+  const zones = (layout.keepOutZones || []).filter(z => z && z.endPercent > z.startPercent);
+  const startPct = zones.length ? Math.min(...zones.map(z => Number(z.startPercent))) : 50.78125;
+  const endPct = zones.length ? Math.max(...zones.map(z => Number(z.endPercent))) : 61.45833;
   const root = document.documentElement;
-  root.style.setProperty('--gutter-w', width + 'px');
-  root.style.setProperty('--left-w', leftW + 'px');
-  root.style.setProperty('--right-w', rightW + 'px');
+  root.style.setProperty('--left-w', startPct + '%');
+  root.style.setProperty('--gutter-w', Math.max(0.5, endPct - startPct) + '%');
+  root.style.setProperty('--right-w', Math.max(0, 100 - endPct) + '%');
 
   const stage = document.getElementById('stage');
   const left = document.getElementById('panelLeft');
   const right = document.getElementById('panelRight');
   const gutter = document.getElementById('gutter');
-  const directoryOnLeft = (g.directorySide || 'left') !== 'right';
+  const directoryOnLeft = (layout.directorySide || 'left') !== 'right';
   stage.innerHTML = '';
   if (directoryOnLeft) {
     stage.append(left, gutter, right);
   } else {
     stage.append(right, gutter, left);
   }
-  document.body.classList.toggle('show-gutter-guide', !!g.showPlaceholderGuide);
+  document.body.classList.toggle('show-gutter-guide', !!layout.showPlaceholderGuide);
   document.body.classList.toggle('review-mode', new URLSearchParams(location.search).has('review'));
+}
+
+// Keep the stored direction text, but drop a repeated floor prefix
+// such as "2nd Floor · " when the section header already names the floor.
+function displayDirection(direction) {
+  return String(direction || '')
+    .replace(/^(1st|2nd)\s+Floor(?:\s*[·•\-–]\s*|\s*$)/i, '')
+    .trim();
 }
 
 function renderDirectory() {
@@ -667,15 +653,16 @@ function renderDirectory() {
           ${block.help ? `<div class="floor-help">${esc(block.help)}</div>` : ''}
           ${block.list.map(t => {
             const on = highlight && highlight.name === t.name;
-            const chip = block.upstairs ? '2ND' : '1ST';
+            const chip = block.upstairs ? '2' : '1';
+            const shownDir = displayDirection(t.direction);
             return `
               <div class="tenant${on ? ' highlight' : ''}${t.needsOwnerInput ? ' needs-input' : ''}">
                 <div class="way-badge">
-                  ${t.arrow ? arrowSvg(t.arrow) : `<div class="floor-chip">${chip}<small>FLOOR</small></div>`}
+                  ${t.arrow ? arrowSvg(t.arrow) : `<div class="floor-chip">${chip}</div>`}
                 </div>
                 <div>
                   <div class="tname">${esc(t.name)}</div>
-                  <div class="tdir">${esc(t.direction)}</div>
+                  ${shownDir ? `<div class="tdir">${esc(shownDir)}</div>` : ''}
                   ${t.tag ? `<div class="ttag">${esc(t.tag)}</div>` : ''}
                   ${t.needsOwnerInput ? `<div class="review-note">Owner: ${esc(t.ownerQuestion)}</div>` : ''}
                 </div>
@@ -774,7 +761,7 @@ function renderSidePanel() {
             <div class="side-title">${esc(card.title || '')}</div>
             ${card.copy ? `<div class="side-copy">${esc(card.copy)}</div>` : ''}
             ${eventsHtml}
-            ${card.direction ? `<div class="side-dir">${esc(card.direction)}</div>` : ''}
+            ${displayDirection(card.direction) ? `<div class="side-dir">${esc(displayDirection(card.direction))}</div>` : ''}
             ${qr}
           </article>`;
       }).join('')}
